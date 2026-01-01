@@ -1,0 +1,45 @@
+name: Build nunchaku for PyTorch 2.5.1 and Python 3.12 on Windows
+
+on:
+  workflow_dispatch: # 允许你手动触发工作流
+
+jobs:
+  build-windows:
+    runs-on: windows-latest # 使用最新的 Windows 虚拟机
+    strategy:
+      matrix:
+        python-version: ['3.12']
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Setup MSVC C++ Build Tools
+      uses: ilammy/msvc-dev-cmd@v1
+      # 移除了错误的 'with' 和 'toolset' 部分
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        # 安装 PyTorch 2.5.1 for CUDA 12.1
+        pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+        # 安装 nunchaku 所需的依赖
+        pip install setuptools wheel packaging accelerate diffusers einops huggingface-hub peft protobuf sentencepiece transformers
+
+    - name: Build nunchaku wheel
+      run: |
+        # 假设项目根目录有 setup.py
+        python setup.py bdist_wheel
+        # 如果项目使用 pyproject.toml，请使用 pip wheel .
+        # pip wheel .
+
+    - name: Upload build artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: nunchaku-py312-torch251-win64
+        path: ./dist/*.whl
